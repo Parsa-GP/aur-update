@@ -1,0 +1,61 @@
+ver: "1.0"
+
+packages:
+  kabiiQ/BeatmapExporter:
+    wdir: "/home/user/aur/appname-bin"
+
+    instr:
+      - type: setvar
+        var: asset_name
+        value: "AppName-linux-arch64"
+
+      - type: fetch_info
+        key: "assets"
+        if: "name"
+        is: "$(asset_name)"
+        get: "browser_download_url"
+        to: asset_url
+
+      - type: fetch_info
+        key: "assets"
+        if: "name"
+        is: "$(asset_name)"
+        get: "digest"
+        to: asset_hash
+
+      - type: fetch_info
+        key: "tag_name"
+        to: latest_tag
+
+      - type: replace
+        var: asset_hash
+        old: "sha256:"
+        new: ""
+
+      - type: replace
+        var: latest_tag
+        old: "v"
+        new: ""
+
+      - type: download
+        url: "$(asset_url)"
+        to: "AppName"
+        expectedhash: "$(asset_hash)"
+
+      - type: pkgbuild
+        key: pkgver
+        to: "$(latest_tag)"
+      
+      - type: pkgbuild
+        key: pkgrel
+        to: "1"
+
+      - type: pkgbuild
+        key: sha256sums
+        index: 0
+        to: "$(asset_hash)"
+
+      - type: gen_srcinfo
+      #- type: test_makepkg
+      #- type: git_push
+
