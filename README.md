@@ -20,8 +20,8 @@ packages:
       - type: typename
         property: value
       ...
-	
-	...
+  
+  ...
 ```
 ## metadata
 ### ver
@@ -45,8 +45,8 @@ print in python. usage:
 with this instr, you can store variables. you can use these variables with `$()` on places that supports it. usage:
 ```yml
 - type: setvar
-	var: appname # variable name
-	value: "desktopcleaner-1.0-arch64" # value
+  var: appname # variable name
+  value: "desktopcleaner-1.0-arch64" # value
 ```
 
 ### `fetch_info`
@@ -60,11 +60,11 @@ this fetches info from github api, and you have to select a key from the data, a
 ```yml
 ## a `fetch_info` with `if` and `is` ##
 - type: fetch_info
-	key: "assets" # key to fetch from info given by github api
-	if: "name" # optional but has to pair with `is`
-	is: "$(asset_name)" # checks if `if` is the value provided here
-	get: "browser_download_url" # gets this key
-	to: asset_url # ...and puts the value in this variable
+  key: "assets" # key to fetch from info given by github api
+  if: "name" # optional but has to pair with `is`
+  is: "$(asset_name)" # checks if `if` is the value provided here
+  get: "browser_download_url" # gets this key
+  to: asset_url # ...and puts the value in this variable
 ```
 
 ### `replace`
