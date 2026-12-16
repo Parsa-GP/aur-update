@@ -59,3 +59,5 @@ packages:
       #- type: test_makepkg
       #- type: git_push
 
+      - type: alert
+        text: "AppName Done!"

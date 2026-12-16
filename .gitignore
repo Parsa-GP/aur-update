@@ -1,5 +1,5 @@
 .venv
-keys/*
+keys/
 config.jsonc
 __pycache__
 instrs/
