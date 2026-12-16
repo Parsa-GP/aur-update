@@ -23,6 +23,12 @@ parser.add_argument(
   action="store_true",
   help="Use wget instead of curl",
 )
+parser.add_argument(
+  "-p", "--path",
+  type=str,
+  help="The instrs path",
+  default="./instrs.yaml"
+)
 args = parser.parse_args()
 _DEBUG = bool(getenv("DEBUG")) or args.debug
 _use_wget = bool(getenv("WGET")) or args.wget
@@ -133,24 +139,39 @@ def download_file(url:str, output_file:str):
     log.info('Binary found! Preventing from redownloading')
     return
 
-  try:
-    if args.wget:
+  if args.wget:
+    try:
       run(
         ["wget", "-o", output_file, url],
         check=True,
         stderr=-1,
         text=True
       )
-    else:
-      run(
-        ["curl", "-o", output_file, url],
-        check=True,
-        stderr=-1,
-        text=True
-      )
-  except CalledProcessError as e:
-    log.critical('downloading %s failed (exit code: %s): %s', url, e.returncode, e.stderr)
-    raise SystemExit(1) from e
+    except CalledProcessError as e:
+      log.critical('downloading %s failed (exit code: %s): %s', url, e.returncode, e.stderr)
+      raise SystemExit(1) from e
+  else:
+    log.info("Downloaded: 0%")
+    response = req.get(url, stream=True)
+    total = int(response.headers.get("content-length", 0))
+    downloaded = 0
+    last_reported = 0
+
+    with open(output_file, "wb") as file:
+      for chunk in response.iter_content(chunk_size=8192):
+        if chunk:
+          file.write(chunk)
+          downloaded += len(chunk)
+
+          if total:
+            percent = int(downloaded / total * 100)
+
+            if percent >= last_reported + 10:
+              last_reported = (percent // 10) * 10
+              log.info(f"Downloaded: {last_reported}%")
+
+    log.info("Download complete!")
+
 
 def parse_var(inp:str, varlist:dict) -> str:
   r = inp[:]
@@ -188,6 +209,9 @@ def execute_instr(instr:dict, runtime_vars:dict[str,str], release_info:dict, rep
     case "setvar":
       runtime_vars[instr["var"]] = parse_var(instr["value"], runtime_vars)
 
+    case "alert":
+      print(instr["text"])
+
     case "fetch_info":
       #  if: "name"    is: "$(asset_name)"
       #  get: "url"    to: asset_url
@@ -212,8 +236,8 @@ def execute_instr(instr:dict, runtime_vars:dict[str,str], release_info:dict, rep
     case "replace":
       varname = instr["var"]
       runtime_vars[varname] = runtime_vars[varname].replace(
-        old=parse_var(instr["old"], runtime_vars),
-        new=instr["new"]
+        parse_var(instr["old"], runtime_vars),
+        instr["new"]
       )
 
     case "download":
@@ -288,7 +312,7 @@ def execute_instr(instr:dict, runtime_vars:dict[str,str], release_info:dict, rep
 
 
 def main():
-  config:dict = load_config("instrs.yaml")
+  config:dict = load_config(args.path)
 
   # Loop through each repo
   for repo_gh,repo_config in config["packages"].items():
@@ -311,6 +335,7 @@ def main():
 
     # Loop through each instruct
     for instr in repo_config["instr"]:
+      log.debug(instr)
       execute_instr(
         instr,
         runtime_vars,
